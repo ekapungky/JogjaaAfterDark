@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#030307" />
+  <title>Jogja After Dark — 3D Drive Horror Experience</title>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <main id="app" aria-label="Jogja After Dark 3D Horror Driving Experience">
+    <canvas id="worldCanvas" aria-label="3D world canvas"></canvas>
+
+    <section id="introGate" class="intro-gate" aria-label="Intro game">
+      <div class="intro-card">
+        <div class="status-pill">3D HORROR DRIVE EXPERIENCE</div>
+
+        <h1>JOGJA AFTER DARK</h1>
+        <h2>Drive Through the Haunted City</h2>
+
+        <p>
+          Jelajahi kota horor 3D dengan mobil, temukan urban legend Jogja, masuk zona rawan,
+          kumpulkan relik, dan gunakan safe zone untuk menurunkan Danger Meter.
+        </p>
+
+        <button id="enterBtn" class="primary-btn" type="button">
+          Masuk ke Kota Gelap
+        </button>
+
+        <small>
+          Kontrol: WASD/Arrow jalan, Shift boost, Space lompat,
+          Enter interaksi, M mini map, L mute, R respawn. Kamera default miring dari atas.
+        </small>
+      </div>
+    </section>
+
+    <div class="noise" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="fogLayer" class="fog-layer" aria-hidden="true"></div>
+    <div id="flashLayer" class="flash-layer" aria-hidden="true"></div>
+    <div id="bloodText" class="blood-text" aria-hidden="true">JANGAN KELUAR JALUR</div>
+
+    <div id="jumpscareOverlay" class="jumpscare-overlay hidden" aria-hidden="true">
+      <img id="jumpscareImage" src="assets/img/jumpscare_kunti_face.png" alt="jumpscare creature" />
+      <div id="jumpscareCaption" class="jumpscare-caption">KUNTILANAK</div>
+    </div>
+
+
+
+    <section id="storyPopup" class="story-popup hidden" aria-hidden="true" aria-label="Popup cerita urban legend">
+      <article class="story-card">
+        <button id="storyPopupClose" class="story-close" type="button" aria-label="Tutup popup cerita">×</button>
+        <span id="storyPopupMeta" class="story-meta">Urban legend · Risiko sedang</span>
+        <h2 id="storyPopupTitle">Urban Legend</h2>
+        <p id="storyPopupText">Cerita lokasi akan muncul otomatis saat mobil memasuki area tertentu.</p>
+        <div id="storyPopupQuote" class="story-quote">“...”</div>
+        <small id="storyPopupSpatial" class="story-spatial">Koordinat dan analisis risiko akan tampil di sini.</small>
+        <div class="story-actions">
+          <button id="storyPopupInfo" class="primary-btn compact" type="button">Buka Detail WebGIS</button>
+        </div>
+      </article>
+    </section>
+
+    <aside id="heroPanel" class="panel hero-panel draggable ui-panel" aria-label="Panel deskripsi game">
+      <div class="drag-handle">☰ Jogja After Dark</div>
+
+      <h1>3D Haunted City Drive</h1>
+
+      <p>
+        Konsep eksplorasi horor: jelajahi kota 3D pakai mobil, buka cerita urban legend,
+        kumpulkan secret note yang memberi buff, dan selesaikan rute WebGIS gelap.
+      </p>
+
+      <div class="chips">
+        <span>Three.js</span>
+        <span>Driving World</span>
+        <span>Urban Legend</span>
+        <span>Mini Game</span>
+        <span>Secrets</span>
+      </div>
+    </aside>
+
+    <aside id="legendPanel" class="panel legend-panel draggable ui-panel" aria-label="Panel arsip urban legend">
+      <div class="drag-handle">☰ Arsip Urban Legend</div>
+
+      <input
+        id="searchInput"
+        type="search"
+        placeholder="Cari: Tugu, Tamansari, Alkid..."
+        aria-label="Cari urban legend"
+      />
+
+      <div id="legendItems" aria-label="Daftar urban legend"></div>
+    </aside>
+
+    <aside id="layerPanel" class="panel layer-panel draggable ui-panel" aria-label="Panel layer WebGIS">
+      <div class="drag-handle">☰ Layer WebGIS</div>
+
+      <div class="layer-head">
+        <b>Kontrol Isi Peta</b>
+        <small id="layerStatus">8/8 layer aktif</small>
+      </div>
+
+      <div class="layer-list">
+        <label><input type="checkbox" data-layer-toggle="routes" checked /> <span>🛣️ Jalan & rute eksplorasi</span></label>
+        <label><input type="checkbox" data-layer-toggle="risks" checked /> <span>🔴 Zona rawan horor</span></label>
+        <label><input type="checkbox" data-layer-toggle="safe" checked /> <span>🟢 Safe zone</span></label>
+        <label><input type="checkbox" data-layer-toggle="legends" checked /> <span>🕯️ Titik urban legend</span></label>
+        <label><input type="checkbox" data-layer-toggle="secrets" checked /> <span>🟣 Secret note</span></label>
+        <label><input type="checkbox" data-layer-toggle="buildings" checked /> <span>🏚️ Bangunan / obstacle</span></label>
+        <label><input type="checkbox" data-layer-toggle="vegetation" checked /> <span>🌲 Vegetasi & ambience</span></label>
+        <label><input type="checkbox" data-layer-toggle="webgisGrid" checked /> <span>▦ Grid koordinat WebGIS</span></label>
+      </div>
+
+      <p class="layer-note">
+        Layer bangunan ikut memengaruhi collision. Jika layer bangunan dimatikan, obstacle bangunan juga ikut nonaktif.
+      </p>
+    </aside>
+
+    <aside id="controlPanel" class="panel control-panel draggable ui-panel" aria-label="Panel kontrol game">
+      <div class="drag-handle">☰ Control Center</div>
+
+      <div class="scenario-box">
+        <span>SKENARIO AKTIF</span>
+        <h2 id="scenarioTitle">Mode Drive Horor</h2>
+        <p id="scenarioText">
+          Dekati objek urban legend. Popup otomatis hanya saat sangat dekat; tombol Cerita/ENTER untuk membuka cerita.
+        </p>
+      </div>
+
+      <div class="mission-card">
+        <span>WAYPOINT AKTIF</span>
+        <b id="activeWaypoint">🕯️ Tugu Pal Putih</b>
+        <small id="activeWaypointDetail">Dekati objek; tombol Cerita/ENTER aktif saat dekat.</small>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric">
+          <b id="mSpeed">0</b>
+          <span>km/jam</span>
+        </div>
+
+        <div class="metric">
+          <b id="mLegend">0/10</b>
+          <span>ditemukan</span>
+        </div>
+
+        <div class="metric">
+          <b id="mRelic">0/5</b>
+          <span>relik</span>
+        </div>
+
+        <div class="metric">
+          <b id="mSanity">100</b>
+          <span>sanity</span>
+        </div>
+      </div>
+
+      <div class="danger-wrap">
+        <div class="danger-head">
+          <b>Danger Meter</b>
+          <span id="dangerText">0%</span>
+        </div>
+
+        <div class="danger-bar">
+          <div id="dangerFill"></div>
+        </div>
+
+        <small>
+          Naik saat mobil berada di zona merah, menabrak trap,
+          atau terlalu lama idle di area rawan.
+        </small>
+      </div>
+
+      <h3>Mode Interaktif</h3>
+
+      <button id="kliwonBtn" class="danger-btn" type="button">
+        🌑 Aktifkan Malam Jumat
+      </button>
+
+      <button id="ghostHuntBtn" class="purple-btn" type="button">
+        🔦 Ghost Hunt Mode
+      </button>
+
+      <button id="miniGameBtn" class="green-btn" type="button">
+        🎮 Mulai Mini Game Relik
+      </button>
+
+      <button id="qualityBtn" class="blue-btn" type="button">
+        ⚙️ Quality: Low
+      </button>
+
+      <button id="cameraBtn" class="blue-btn" type="button">
+        🎥 Kamera: Miring
+      </button>
+
+      <button id="mapBtn" class="blue-btn" type="button">
+        🗺️ Map: Mini
+      </button>
+
+      <h3>Kontrol Cepat</h3>
+
+      <button id="respawnBtn" class="dark-btn" type="button">
+        📍 I'm Stuck / Respawn
+      </button>
+
+      <button id="resetBtn" class="dark-btn" type="button">
+        ↻ Reset World
+      </button>
+
+      <button id="muteBtn" class="dark-btn" type="button">
+        🔊 Mute / Unmute
+      </button>
+
+      <button id="panicBtn" class="dark-btn" type="button">
+        🧯 Matikan Efek
+      </button>
+
+      <details class="test-box">
+        <summary>Test efek opsional</summary>
+
+        <button data-creature="kunti" class="test-scare" type="button">
+          👻 Test Kunti
+        </button>
+
+        <button data-creature="pocong" class="test-scare" type="button">
+          🧟 Test Pocong
+        </button>
+
+        <button data-creature="genderuwo" class="test-scare" type="button">
+          👹 Test Genderuwo
+        </button>
+      </details>
+    </aside>
+
+
+
+    <aside id="achievementPanel" class="panel achievement-panel draggable ui-panel" aria-label="Panel progres eksplorasi">
+      <div class="drag-handle">☰ Progress & Secrets</div>
+
+      <div class="journey-box">
+        <span>MISSION ROUTE</span>
+        <h2 id="missionText">Dekati objek urban legend, lalu buka cerita lewat tombol/ENTER.</h2>
+        <p id="discoveryText">Lokasi ditemukan: 0/10 · Secret note: 0/6</p>
+      </div>
+
+      <div id="achievementsList" class="achievement-list">
+        <div class="achievement-item locked">🔒 Discovery akan terbuka setelah interaksi lokasi.</div>
+      </div>
+    </aside>
+
+    <aside id="infoPanel" class="panel info-panel draggable ui-panel" aria-label="Panel informasi lokasi">
+      <div class="drag-handle">☰ Info Lokasi</div>
+
+      <div id="infoContent">
+        <h2>Belum ada lokasi dipilih</h2>
+        <p>
+          Dekati objek urban legend dengan mobil. Popup otomatis hanya muncul saat sangat dekat;
+          gunakan tombol Cerita atau ENTER untuk membuka narasi dan detail WebGIS.
+        </p>
+      </div>
+    </aside>
+
+    <section id="driveHud" class="drive-hud ui-panel" aria-label="Drive HUD">
+      <div id="nearHint" class="near-hint">Cari titik urban legend terdekat</div>
+      <button id="storyTriggerBtn" class="story-trigger hidden" type="button">📖 Buka cerita</button>
+      <div id="missionHint" class="mission-hint">Waypoint: Tugu Pal Putih</div>
+
+      <div class="speedometer">
+        <span id="hudSpeed">0</span>
+        <small>km/jam</small>
+      </div>
+
+      <div class="control-hints">
+        <span>WASD / Arrow: Drive</span>
+        <span>SHIFT: Boost</span>
+        <span>SPACE: Jump</span>
+        <span>ENTER: Cerita</span>
+        <span>M: Map</span>
+        <span>L: Mute</span>
+        <span>R: Respawn</span>
+      </div>
+    </section>
+
+    <section id="gamePanel" class="game-panel hidden" aria-label="Mini game panel">
+      <b>🎮 MINI GAME: RELIK KUTUKAN</b>
+
+      <p>
+        Drive ke 5 relik emas di area terbuka. Secret note memberi buff pickup dan melemahkan trap.
+        Masuk safe zone untuk menurunkan danger.
+      </p>
+
+      <div class="progress">
+        <div id="gameProgress"></div>
+      </div>
+
+      <span id="gameStatus">Relik: 0/5</span>
+    </section>
+
+    <section class="map-legend" tabindex="0" aria-label="Legenda peta">
+  <b class="map-legend-title">🧭 Legenda</b>
+
+  <div class="map-legend-list">
+    <div><span class="dot high"></span>Zona rawan 3D</div>
+    <div><span class="dot safe"></span>Safe zone</div>
+    <div><span class="line route"></span>Rute eksplorasi</div>
+    <div>⭕ Waypoint aktif</div>
+    <div>▦ Grid koordinat</div>
+    <div>🚗 Mobil eksplorasi</div>
+    <div>📿 Relik / 👁️ Trap</div>
+    <div>🟣 Secret note</div>
+  </div>
+</section>
+
+    <canvas id="miniMap" width="180" height="180" aria-label="Mini map"></canvas>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      Klik “Masuk ke Kota Gelap”.
+    </div>
+
+    <nav id="uiDock" class="ui-dock hidden" aria-label="Buka panel game"></nav>
+  </main>
+
+  <script src="data/points.js"></script>
+  <script src="data/layers.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
